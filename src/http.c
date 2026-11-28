@@ -71,9 +71,9 @@ static int hop(const char *name){
 }
 http_parse_result_t http_parse_request(const char *buf,size_t len,size_t max_header_bytes,http_request_t *out,size_t *header_end){
   if(!buf||!out||!header_end) return HTTP_PARSE_BAD_REQUEST;
-  if(len>max_header_bytes) return HTTP_PARSE_TOO_LARGE;
+  size_t scan_len=len<max_header_bytes?len:max_header_bytes;
   memset(out,0,sizeof(*out)); out->content_length=0;
-  const char *end=buf+len,*line=find_crlf(buf,end); if(!line) return HTTP_PARSE_BAD_REQUEST;
+  const char *end=buf+scan_len,*line=find_crlf(buf,end); if(!line) return len>scan_len?HTTP_PARSE_TOO_LARGE:HTTP_PARSE_BAD_REQUEST;
   if(memchr(buf,'\0',(size_t)(line-buf))) return HTTP_PARSE_BAD_REQUEST;
   const char *sp1=memchr(buf,' ',(size_t)(line-buf)); if(!sp1||sp1==buf) return HTTP_PARSE_BAD_REQUEST;
   const char *sp2=memchr(sp1+1,' ',(size_t)(line-(sp1+1))); if(!sp2) return HTTP_PARSE_BAD_REQUEST;
@@ -84,7 +84,7 @@ http_parse_result_t http_parse_request(const char *buf,size_t len,size_t max_hea
   if(strcmp(out->version,"HTTP/1.1")&&strcmp(out->version,"HTTP/1.0")) return HTTP_PARSE_UNSUPPORTED;
   int host_count=0,cl_seen=0; const char *p=line+2;
   while(p<end){
-    const char *eol=find_crlf(p,end); if(!eol) return HTTP_PARSE_BAD_REQUEST;
+    const char *eol=find_crlf(p,end); if(!eol) return len>scan_len?HTTP_PARSE_TOO_LARGE:HTTP_PARSE_BAD_REQUEST;
     if(memchr(p,'\0',(size_t)(eol-p))) return HTTP_PARSE_BAD_REQUEST;
     if(eol==p){ *header_end=(size_t)((eol+2)-buf); if(!strcmp(out->version,"HTTP/1.1")&&host_count!=1) return HTTP_PARSE_BAD_REQUEST; return HTTP_PARSE_OK; }
     if(out->header_count>=HTTP_MAX_HEADERS) return HTTP_PARSE_TOO_LARGE;
@@ -105,7 +105,7 @@ http_parse_result_t http_parse_request(const char *buf,size_t len,size_t max_hea
     } else if(!strcasecmp(h->name,"Transfer-Encoding") && strcasecmp(h->value,"identity")) return HTTP_PARSE_UNSUPPORTED;
     p=eol+2;
   }
-  return HTTP_PARSE_BAD_REQUEST;
+  return len>scan_len?HTTP_PARSE_TOO_LARGE:HTTP_PARSE_BAD_REQUEST;
 }
 int http_build_forward_request(const http_request_t *req,const char *client_ip,char *out,size_t cap,size_t *out_len){
   size_t used=0; int n=snprintf(out,cap,"%s %s %s\r\n",req->method,req->target,req->version); if(n<0||(size_t)n>=cap) return -1; used=(size_t)n;
