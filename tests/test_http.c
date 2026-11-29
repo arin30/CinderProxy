@@ -289,5 +289,13 @@ int main(void){
     assert(strstr(forwarded,"\r\n\r\n")==forwarded+out_len-4);
   }
 
+  /* Verify optional whitespace is removed from ordinary header values. */
+  {
+    const char *request = "GET / HTTP/1.1\r\nHost: localhost\r\nX-Trace: \tvalue \t\r\n\r\n";
+    assert(http_parse_request(request,strlen(request),16384,&req,&header_end)==HTTP_PARSE_OK);
+    assert(req.header_count==2);
+    assert(strcmp(req.headers[1].value,"value")==0);
+  }
+
   puts("test_http: ok"); return 0;
 }
