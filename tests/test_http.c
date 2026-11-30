@@ -297,5 +297,15 @@ int main(void){
     assert(strcmp(req.headers[1].value,"value")==0);
   }
 
+  /* Verify empty ordinary header values survive parsing and forwarding. */
+  {
+    const char *request = "GET / HTTP/1.1\r\nHost: localhost\r\nX-Empty: \t\r\n\r\n";
+    assert(http_parse_request(request,strlen(request),16384,&req,&header_end)==HTTP_PARSE_OK);
+    assert(req.header_count==2);
+    assert(req.headers[1].value[0]=='\0');
+    assert(http_build_forward_request(&req,"192.0.2.20",forwarded,sizeof(forwarded),&out_len)==0);
+    assert(strstr(forwarded,"X-Empty: \r\n")!=NULL);
+  }
+
   puts("test_http: ok"); return 0;
 }
