@@ -307,5 +307,14 @@ int main(void){
     assert(strstr(forwarded,"X-Empty: \r\n")!=NULL);
   }
 
+  /* Preserve the accepted HTTP/1.0 version when forwarding. */
+  {
+    const char *request = "GET /legacy HTTP/1.0\r\n\r\n";
+    assert(http_parse_request(request,strlen(request),16384,&req,&header_end)==HTTP_PARSE_OK);
+    assert(http_build_forward_request(&req,"192.0.2.21",forwarded,sizeof(forwarded),&out_len)==0);
+    assert(strstr(forwarded,"GET /legacy HTTP/1.0\r\n")==forwarded);
+    assert(out_len==strlen(forwarded));
+  }
+
   puts("test_http: ok"); return 0;
 }
