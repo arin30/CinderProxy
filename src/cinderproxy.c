@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "http.h"
 #include <arpa/inet.h>
+#include <limits.h>
 #include <netdb.h>
 #include <pthread.h>
 #include <signal.h>
@@ -391,6 +392,18 @@ static int listener(int port) {
     return fd;
 }
 
+static int config_integer(const char *value) {
+    if (!*value) return -1;
+    int result = 0;
+    for (const unsigned char *p = (const unsigned char *)value; *p; p++) {
+        if (*p < '0' || *p > '9') return -1;
+        int digit = *p - '0';
+        if (result > (INT_MAX - digit) / 10) return -1;
+        result = result * 10 + digit;
+    }
+    return result;
+}
+
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
     int listen_port = 8080, backend_port = 9000, timeout = 10;
@@ -400,14 +413,14 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if (i + 1 >= argc) { fprintf(stderr, "bad args\n"); return 2; }
         char *k = argv[i], *v = argv[++i];
-        if (!strcmp(k, "--listen")) listen_port = atoi(v);
+        if (!strcmp(k, "--listen")) listen_port = config_integer(v);
         else if (!strcmp(k, "--backend-host")) snprintf(backend, sizeof(backend), "%s", v);
-        else if (!strcmp(k, "--backend-port")) backend_port = atoi(v);
-        else if (!strcmp(k, "--timeout")) timeout = atoi(v);
-        else if (!strcmp(k, "--rate-limit")) rate = atoi(v);
-        else if (!strcmp(k, "--rate-window")) window = atoi(v);
-        else if (!strcmp(k, "--workers")) workers = atoi(v);
-        else if (!strcmp(k, "--health-interval")) health_interval = atoi(v);
+        else if (!strcmp(k, "--backend-port")) backend_port = config_integer(v);
+        else if (!strcmp(k, "--timeout")) timeout = config_integer(v);
+        else if (!strcmp(k, "--rate-limit")) rate = config_integer(v);
+        else if (!strcmp(k, "--rate-window")) window = config_integer(v);
+        else if (!strcmp(k, "--workers")) workers = config_integer(v);
+        else if (!strcmp(k, "--health-interval")) health_interval = config_integer(v);
         else if (!strcmp(k, "--tls-cert")) snprintf(cert, sizeof(cert), "%s", v);
         else if (!strcmp(k, "--tls-key")) snprintf(key, sizeof(key), "%s", v);
         else { fprintf(stderr, "unknown option: %s\n", k); return 2; }

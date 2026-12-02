@@ -33,6 +33,7 @@ integration: $(BUILD)/cinderproxy
 	python3 tests/test_integration.py
 
 check: test integration
+	python3 tests/test_cli.py
 
 benchmark: $(BUILD)/cinderproxy
 	python3 tools/benchmark.py
