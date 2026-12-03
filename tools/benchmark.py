@@ -80,7 +80,7 @@ def main():
         proxy = subprocess.Popen([
             "./build/cinderproxy", "--listen", str(PROXY_PORT),
             "--backend-host", "127.0.0.1", "--backend-port", str(BACKEND_PORT),
-            "--workers", str(max(8, CONCURRENCY)), "--rate-limit", str(REQUESTS + 100),
+            "--workers", str(min(128, max(8, CONCURRENCY))), "--rate-limit", str(REQUESTS + 100),
             "--rate-window", "60", "--health-interval", "1"
         ], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         wait_ready(PROXY_PORT)
